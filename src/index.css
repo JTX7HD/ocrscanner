@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --color-laser: #00FFD1;
+  --color-laser-glow: rgba(0, 255, 209, 0.15);
+  --color-laser-dark: #008F75;
+  --color-amber-laser: #FF6B00;
+  
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+}
+
+:root {
+  --bg-gradient: radial-gradient(circle at 50% 30%, #171B26 0%, #0C0E12 100%);
+  --platen-bg: #13161C;
+  --card-bg: #181C25;
+  --card-border: #222834;
+  --text-main: #E2E8F0;
+  --text-muted: #707E94;
+  --paper-bg: #FBFBF9;
+  --paper-text: #1A1D20;
+  --ruler-color: #2D3648;
+}
+
+/* Light Mode Overrides */
+.light {
+  --bg-gradient: radial-gradient(circle at 50% 30%, #ECEFF4 0%, #D8DEE9 100%);
+  --platen-bg: #E5E9F0;
+  --card-bg: #D8DEE9;
+  --card-border: #C8D0DE;
+  --text-main: #2E3440;
+  --text-muted: #4C566A;
+  --paper-bg: #FCFDFB;
+  --paper-text: #2E3440;
+  --ruler-color: #B8C4D6;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-gradient);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.3s ease;
+}
+
+/* Scanner Glass Bed Platen styling */
+.scanner-platen {
+  background: var(--platen-bg);
+  border: 4px solid #000;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Coordinate Ticks (Ruler Scale) */
+.scanner-ruler-x {
+  height: 12px;
+  border-bottom: 1px solid var(--ruler-color);
+  background-image: repeating-linear-gradient(90deg, var(--ruler-color) 0px, var(--ruler-color) 1px, transparent 1px, transparent 10px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  opacity: 0.6;
+}
+
+.scanner-ruler-y {
+  width: 12px;
+  border-right: 1px solid var(--ruler-color);
+  background-image: repeating-linear-gradient(180deg, var(--ruler-color) 0px, var(--ruler-color) 1px, transparent 1px, transparent 10px);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  opacity: 0.6;
+}
+
+/* Corner guides */
+.scanner-corner-tl {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid var(--color-laser);
+  border-left: 2px solid var(--color-laser);
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.scanner-corner-tr {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 12px;
+  height: 12px;
+  border-top: 2px solid var(--color-laser);
+  border-right: 2px solid var(--color-laser);
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.scanner-corner-bl {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 2px solid var(--color-laser);
+  border-left: 2px solid var(--color-laser);
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.scanner-corner-br {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 2px solid var(--color-laser);
+  border-right: 2px solid var(--color-laser);
+  z-index: 2;
+  opacity: 0.85;
+}
+
+/* Glass Pane Reflection Glare Overlay */
+.scanner-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.02) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Signature Laser sweep line with prefers-reduced-motion support */
+@keyframes laserSweep {
+  0% {
+    top: 0%;
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0.2;
+  }
+}
+
+.laser-line {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--color-laser);
+  box-shadow: 0 0 16px 4px var(--color-laser), 0 0 30px 10px rgba(0, 255, 209, 0.3);
+  z-index: 10;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .laser-active {
+    animation: laserSweep 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laser-active {
+    top: 50%;
+    opacity: 0.7;
+    animation: none;
+  }
+}
+
+/* Laser reflection sheen covering the image under scan */
+@keyframes laserRefract {
+  0%, 100% {
+    opacity: 0.02;
+  }
+  50% {
+    opacity: 0.12;
+  }
+}
+
+.laser-glimmer {
+  position: absolute;
+  inset: 0;
+  background: var(--color-laser);
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+  z-index: 5;
+  animation: laserRefract 1.5s ease-in-out infinite;
+}
+
+/* Optical Instrument Reticle Target Cross */
+.reticle-cross {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-laser);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.reticle-cross::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  right: -4px;
+  height: 1px;
+  background: var(--color-laser);
+}
+.reticle-cross::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--color-laser);
+}
+
+/* Off-white paper container sheet */
+.paper-sheet {
+  background-color: var(--paper-bg);
+  color: var(--paper-text);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  font-family: var(--font-mono);
+  position: relative;
+}
+
+/* Focus outline for accessibility */
+*:focus-visible {
+  outline: 2px solid var(--color-laser) !important;
+  outline-offset: 2px !important;
+}
+
+/* OCR Word Highlighting styling */
+.ocr-word {
+  position: relative;
+  display: inline-block;
+  cursor: help;
+}
+
+.ocr-word-low {
+  background-color: rgba(255, 107, 0, 0.1);
+  border-bottom: 2px dotted var(--color-amber-laser);
+  padding: 0 1px;
+}
+
+.ocr-word-med {
+  border-bottom: 1px dashed #F59E0B;
+  padding: 0 1px;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--card-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Grid overlay background decoration */
+.bg-grid-overlay {
+  background-size: 50px 50px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 255, 209, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 209, 0.02) 1px, transparent 1px);
+}
+
+.light .bg-grid-overlay {
+  background-image: 
+    linear-gradient(to right, rgba(0, 143, 117, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 143, 117, 0.02) 1px, transparent 1px);
+}
+
