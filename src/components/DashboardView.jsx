@@ -500,10 +500,10 @@ export default function DashboardView({
     });
   };
 
-  // Run Tesseract OCR
+  // Run Tesseract OCR using Tesseract.createWorker (Bulletproof Vercel Fix)
   const startOcr = async (imageFile) => {
     setOcrStatus('processing');
-    setProgress(0);
+    setProgress(5);
     setStatusText('Optical alignment...');
     setErrorMsg('');
 
@@ -516,36 +516,45 @@ export default function DashboardView({
         ocrInput = await enhanceImageForOcr(imageFile, processingMode);
       }
 
-      // Step 2: Trigger Tesseract recognize
-      const langPathUrl = (settings.accuracyMode || 'fast') === 'best'
-        ? 'https://cdn.jsdelivr.net/gh/naptha/tessdata_best@main'
-        : undefined;
+      setStatusText('Opening optical aperture...');
+      setProgress(15);
 
-      const result = await Tesseract.recognize(
-        ocrInput,
-        'eng',
-        {
-          langPath: langPathUrl,
-          tessedit_pageseg_mode: settings.pagesegMode || '3',
-          preserve_interword_spaces: '1',
-          logger: (m) => {
-            if (m.status === 'loading tesseract core' || m.status === 'initializing tesseract' || m.status === 'loading language traineddata') {
-              setStatusText('Opening optical aperture...');
-              setProgress(Math.round((m.progress || 0) * 20));
-            } else if (m.status === 'initializing api') {
-              setStatusText('Scanning lines...');
-              setProgress(25);
-            } else if (m.status === 'recognizing text') {
-              if (m.progress < 0.5) {
-                setStatusText('Reading darkroom plate...');
-              } else {
-                setStatusText('Rendering characters...');
-              }
-              setProgress(30 + Math.round((m.progress || 0) * 65));
+      // Options for worker initialization
+      const workerOptions = {
+        logger: (m) => {
+          if (m.status === 'loading tesseract core' || m.status === 'initializing tesseract' || m.status === 'loading language traineddata') {
+            setStatusText('Opening optical aperture...');
+            setProgress(15 + Math.round((m.progress || 0) * 25));
+          } else if (m.status === 'initializing api') {
+            setStatusText('Scanning lines...');
+            setProgress(45);
+          } else if (m.status === 'recognizing text') {
+            if (m.progress < 0.5) {
+              setStatusText('Reading darkroom plate...');
+            } else {
+              setStatusText('Rendering characters...');
             }
+            setProgress(50 + Math.round((m.progress || 0) * 45));
           }
         }
-      );
+      };
+
+      if (settings.accuracyMode === 'best') {
+        workerOptions.langPath = 'https://cdn.jsdelivr.net/gh/naptha/tessdata_best@main';
+      }
+
+      // Initialize Tesseract Worker
+      const worker = await Tesseract.createWorker('eng', 1, workerOptions);
+
+      if (settings.pagesegMode) {
+        await worker.setParameters({
+          tessedit_pageseg_mode: String(settings.pagesegMode),
+          preserve_interword_spaces: '1',
+        });
+      }
+
+      const result = await worker.recognize(ocrInput);
+      await worker.terminate();
 
       const rawText = result?.data?.text || '';
       const extracted = cleanOcrOutput(rawText);
@@ -599,9 +608,9 @@ export default function DashboardView({
       });
 
     } catch (err) {
-      console.error(err);
+      console.error("Tesseract Execution Error:", err);
       setOcrStatus('error');
-      setErrorMsg(err?.message || "Laser sweep failed. Couldn't read this image — try a clearer scan.");
+      setErrorMsg(err?.message || "Optical capture failed. Please check your network or try a clearer image.");
     }
   };
 
