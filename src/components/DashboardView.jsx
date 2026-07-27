@@ -519,29 +519,28 @@ export default function DashboardView({
       setStatusText('Opening optical aperture...');
       setProgress(15);
 
-      // Options for worker initialization
+      // Options for zero-dependency local worker initialization
       const workerOptions = {
+        workerPath: '/worker.min.js',
+        corePath: '/tesseract-core-simd-lstm.wasm.js',
+        langPath: '/tessdata',
         logger: (m) => {
           if (m.status === 'loading tesseract core' || m.status === 'initializing tesseract' || m.status === 'loading language traineddata') {
             setStatusText('Opening optical aperture...');
-            setProgress(15 + Math.round((m.progress || 0) * 25));
+            setProgress(15 + Math.round((m.progress || 0) * 35));
           } else if (m.status === 'initializing api') {
             setStatusText('Scanning lines...');
-            setProgress(45);
+            setProgress(55);
           } else if (m.status === 'recognizing text') {
             if (m.progress < 0.5) {
               setStatusText('Reading darkroom plate...');
             } else {
               setStatusText('Rendering characters...');
             }
-            setProgress(50 + Math.round((m.progress || 0) * 45));
+            setProgress(60 + Math.round((m.progress || 0) * 38));
           }
         }
       };
-
-      if (settings.accuracyMode === 'best') {
-        workerOptions.langPath = 'https://cdn.jsdelivr.net/gh/naptha/tessdata_best@main';
-      }
 
       // Initialize Tesseract Worker
       const worker = await Tesseract.createWorker('eng', 1, workerOptions);
